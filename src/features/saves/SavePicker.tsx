@@ -1,11 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import { useSaveStore } from '@/store/saveStore';
 import { supportsDirectoryAccess } from '@/save/sources';
-import { LiveSetupGuide } from './LiveSetupGuide';
+import { BRAVE_FOLDERS_FLAG, isBrave } from '@/save/platform';
+import { DownloadApp, LiveSetupGuide } from './LiveSetupGuide';
 import type { SaveSummary } from '@/save/model';
 import { ItemIcon, SeasonIcon } from '@/ui';
 import './saves.css';
 
+/** This browser can't open folders: which ones can, or how to switch it on in Brave. */
+function NeedsBrowser() {
+  const { t } = useTranslation();
+  if (!isBrave()) return <p className="box saves__needs-browser">{t('saves.needsBrowser')}</p>;
+  return (
+    <div className="box saves__needs-browser">
+      <p>{t('saves.needsBrave')}</p>
+      <code className="live-guide__code">{BRAVE_FOLDERS_FLAG}</code>
+    </div>
+  );
+}
 
 /** Shown until a saves folder is connected: the steps to connect it, or the click to restore it. */
 export function ConnectPanel() {
@@ -30,7 +42,13 @@ export function ConnectPanel() {
       </div>
     );
   }
-  return supportsDirectoryAccess() ? <LiveSetupGuide /> : <p className="box">{t('saves.needsBrowser')}</p>;
+  // The guide always shows: the app can be downloaded, and a friend's room joined, from any browser.
+  return (
+    <>
+      {!supportsDirectoryAccess() && <NeedsBrowser />}
+      <LiveSetupGuide />
+    </>
+  );
 }
 
 function SaveCard({ summary, selected, onSelect }: { summary: SaveSummary; selected: boolean; onSelect: () => void }) {
@@ -64,7 +82,12 @@ export function SaveList() {
 
   return (
     <section>
-      {!app && status !== 'listing' && <p className="box">{t('saves.notApp')}</p>}
+      {!app && status !== 'listing' && (
+        <div className="box saves__not-app">
+          <p>{t('saves.notApp')}</p>
+          <DownloadApp />
+        </div>
+      )}
       <div className="saves__header">
         <h2>{t('saves.list')}</h2>
         <button className="button" onClick={() => void connectDirectory()}>

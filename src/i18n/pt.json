@@ -69,7 +69,7 @@
       "hostTitle": "Seus saves ao vivo",
       "hostWho": "Solo ou anfitrião.",
       "host1": "Baixe e abra o app.",
-      "host2": "Escolha a pasta Documentos › HelperValley Saves:",
+      "host2": "Escolha a pasta da cópia: Documentos › HelperValley Saves, ou a que você escolheu no app.",
       "host3": "Pronto: com o app aberto, aparece AO VIVO e o site atualiza sozinho.",
       "guestTitle": "Na fazenda de alguém",
       "guestWho": "Não precisa do app.",
@@ -86,7 +86,8 @@
     },
     "remove": "Remover pasta",
     "removeHint": "Só tira do site: seus saves continuam no PC.",
-    "needsBrowser": "Este site lê seus saves ao vivo, o que só funciona no Chrome, Edge, Brave ou Opera.",
+    "needsBrave": "O Brave vem com a leitura de pastas desligada. Para ligar, abra o endereço abaixo em uma aba nova, escolha \"Enabled\" e reinicie o Brave. Ou use o Chrome, Edge ou Opera.",
+    "needsBrowser": "Este navegador não deixa sites lerem pastas. Para ver os seus saves, abra o site no Chrome, Edge ou Opera.",
     "app": {
       "checking": "Procurando a versão mais recente do app…",
       "soon": "O app ainda não foi publicado. Ele chega em breve.",
@@ -98,8 +99,8 @@
         "linux": "AppImage: dê permissão de execução antes de abrir."
       }
     },
-    "folderGone": "A pasta antiga não existe mais. Escolha Documentos › HelperValley Saves.",
-    "notApp": "Esta não é a pasta do app, então pode não atualizar ao vivo. Use \"Trocar pasta\" → Documentos › HelperValley Saves."
+    "folderGone": "A pasta antiga não existe mais. Escolha a pasta da cópia que aparece no app.",
+    "notApp": "Esta não é a pasta do app, então pode não atualizar ao vivo. Abra o app e use \"Trocar pasta\" aqui para escolher a pasta que aparece nele. Ainda não tem o app?"
   },
   "locations": {
     "Farm": "Fazenda",

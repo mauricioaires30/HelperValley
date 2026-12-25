@@ -1,5 +1,5 @@
-//! HelperValley: copies the Stardew Valley saves into Documents/HelperValley Saves, where the website can
-//! read them, and tells the site it's running through a small status file next to the copies.
+//! HelperValley: copies the Stardew Valley saves into Documents/HelperValley Saves (or a folder picked by the
+//! user), where the website can read them, and tells the site it's running through a small status file next to the copies.
 
 mod mirror;
 mod paths;
@@ -12,7 +12,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow, WindowEvent};
+use tauri_plugin_dialog::DialogExt;
 
 /// Full pass even without file events (watching is unreliable on synced folders).
 const RESCAN: Duration = Duration::from_secs(30);
@@ -38,11 +39,16 @@ struct Status {
     saves: usize,
     sources: Vec<String>,
     mirror: String,
+    /// The copy folder was picked by the user, instead of the usual one in Documents.
+    mirror_custom: bool,
     version: String,
 }
 
 struct Shared {
     status: Mutex<Status>,
+    /// Where the copy goes now; the worker follows it when it changes.
+    mirror: Mutex<PathBuf>,
+    sources: Vec<PathBuf>,
     wake: Mutex<Option<Sender<Wake>>>,
 }
 
@@ -60,6 +66,9 @@ struct Settings {
     /// The version whose icon Windows was last told to refresh.
     #[serde(default)]
     icons_for: Option<String>,
+    /// The copy folder picked by the user (none: the usual one in Documents).
+    #[serde(default)]
+    mirror_dir: Option<String>,
 }
 
 fn load_settings() -> Settings {
@@ -96,7 +105,9 @@ fn write_status_file(mirror: &Path, status: &Status, running: bool) {
 }
 
 /// The background loop: watch the game folders, copy, and keep the status file fresh.
-fn run_worker(app: AppHandle, shared: Arc<Shared>, sources: Vec<PathBuf>, mirror: PathBuf) {
+fn run_worker(app: AppHandle, shared: Arc<Shared>) {
+    let sources = shared.sources.clone();
+    let mut mirror = shared.mirror.lock().unwrap().clone();
     let (tx, rx) = channel::<Wake>();
     *shared.wake.lock().unwrap() = Some(tx.clone());
 
@@ -132,6 +143,14 @@ fn run_worker(app: AppHandle, shared: Arc<Shared>, sources: Vec<PathBuf>, mirror
         if watching_missing && sources.iter().all(|s| s.is_dir()) {
             watch(&mut debouncer);
             watching_missing = false;
+        }
+        // Another copy folder was picked: the old one says the app left, and the new one is filled right away.
+        let wanted = shared.mirror.lock().unwrap().clone();
+        if wanted != mirror {
+            let status = shared.status.lock().unwrap().clone();
+            write_status_file(&mirror, &status, false);
+            mirror = wanted;
+            last_heartbeat = std::time::Instant::now() - HEARTBEAT;
         }
         let enabled = shared.status.lock().unwrap().enabled;
         wait = RESCAN;
@@ -208,6 +227,57 @@ fn open_mirror(shared: State<'_, Arc<Shared>>) -> Result<(), String> {
     open_path(&mirror)
 }
 
+/// Moves the copy to another folder: saved, shown, and filled by the worker right away. The old copy stays where it is.
+fn use_mirror(app: &AppHandle, mirror: PathBuf, custom: Option<String>) {
+    let shared = app.state::<Arc<Shared>>();
+    let status = {
+        let mut status = shared.status.lock().unwrap();
+        status.mirror = mirror.to_string_lossy().into_owned();
+        status.mirror_custom = custom.is_some();
+        status.clone()
+    };
+    *shared.mirror.lock().unwrap() = mirror;
+    save_settings(&Settings { mirror_dir: custom, ..load_settings() });
+    if let Some(tx) = shared.wake.lock().unwrap().as_ref() {
+        let _ = tx.send(Wake::Sync);
+    }
+    let _ = app.emit("status", status);
+}
+
+/// Asks for a place and moves the copy there. False when the user closed the picker. The errors are codes the
+/// window has texts for: "game-folder", "browser-blocked" and "not-writable".
+#[tauri::command]
+async fn choose_mirror(app: AppHandle, window: WebviewWindow, title: String) -> Result<bool, String> {
+    let shared = app.state::<Arc<Shared>>().inner().clone();
+    let mut dialog = app.dialog().file().set_title(title);
+    #[cfg(any(windows, target_os = "macos"))]
+    {
+        dialog = dialog.set_parent(&window);
+    }
+    #[cfg(target_os = "linux")]
+    let _ = &window;
+    let current = shared.mirror.lock().unwrap().clone();
+    if let Some(start) = current.ancestors().skip(1).find(|p| p.is_dir()) {
+        dialog = dialog.set_directory(start);
+    }
+    let Some(picked) = dialog.blocking_pick_folder() else { return Ok(false) };
+    let picked = picked.into_path().map_err(|_| "not-writable")?;
+    let mirror = paths::check_choice(&picked, &shared.sources).map_err(|bad| match bad {
+        paths::BadPlace::GameFolder => "game-folder",
+        paths::BadPlace::BrowserBlocked => "browser-blocked",
+    })?;
+    let saved = mirror.to_str().ok_or("not-writable")?.to_string();
+    mirror::check_writable(&mirror).map_err(|_| "not-writable")?;
+    use_mirror(&app, mirror, Some(saved));
+    Ok(true)
+}
+
+/// Back to the usual folder in Documents.
+#[tauri::command]
+fn reset_mirror(app: AppHandle) {
+    use_mirror(&app, paths::default_mirror_dir(), None);
+}
+
 fn open_path(path: &str) -> Result<(), String> {
     tauri_plugin_opener::open_path(path, None::<&str>).map_err(|e| e.to_string())
 }
@@ -260,8 +330,8 @@ fn quit(app: &AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let sources = paths::source_dirs();
-    let mirror = paths::mirror_dir().unwrap_or_else(|| PathBuf::from("HelperValley Saves"));
     let settings = load_settings();
+    let mirror = settings.mirror_dir.as_ref().map(PathBuf::from).unwrap_or_else(paths::default_mirror_dir);
     refresh_icons_after_update(&settings);
     let shared = Arc::new(Shared {
         status: Mutex::new(Status {
@@ -273,8 +343,11 @@ pub fn run() {
             saves: 0,
             sources: sources.iter().map(|s| s.to_string_lossy().into_owned()).collect(),
             mirror: mirror.to_string_lossy().into_owned(),
+            mirror_custom: settings.mirror_dir.is_some(),
             version: env!("CARGO_PKG_VERSION").into(),
         }),
+        mirror: Mutex::new(mirror),
+        sources,
         wake: Mutex::new(None),
     });
 
@@ -284,8 +357,9 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(shared.clone())
-        .invoke_handler(tauri::generate_handler![get_status, set_enabled, open_mirror, set_quit_on_close])
+        .invoke_handler(tauri::generate_handler![get_status, set_enabled, open_mirror, choose_mirror, reset_mirror, set_quit_on_close])
         .setup(move |app| {
             let handle = app.handle().clone();
             let show = MenuItem::with_id(app, "show", "HelperValley", true, None::<&str>)?;
@@ -321,9 +395,7 @@ pub fn run() {
                 .build(app)?;
 
             let worker_shared = shared.clone();
-            let worker_sources = sources.clone();
-            let worker_mirror = mirror.clone();
-            std::thread::spawn(move || run_worker(handle, worker_shared, worker_sources, worker_mirror));
+            std::thread::spawn(move || run_worker(handle, worker_shared));
             Ok(())
         })
         .on_window_event(|window, event| {

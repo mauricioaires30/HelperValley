@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { useSaveStore } from '@/store/saveStore';
 import { ItemIcon } from '@/ui';
 import { detectPlatform, type Platform } from '@/save/platform';
+import { supportsDirectoryAccess } from '@/save/sources';
 import { APP_RELEASES_URL, latestAppRelease, pickAsset, type ReleaseAsset } from './appRelease';
 
 const PLATFORMS: Platform[] = ['windows', 'mac', 'linux'];
 
 /** The download button for this system, from the latest app release. */
-function DownloadApp() {
+export function DownloadApp() {
   const { t } = useTranslation();
   const [platform, setPlatform] = useState<Platform>(detectPlatform);
   const [state, setState] = useState<{ asset: ReleaseAsset | null; version: string } | 'loading' | 'none' | 'error'>('loading');
@@ -65,10 +66,12 @@ function Guide() {
           </li>
           <li>
             {t('saves.how.host2')}{' '}
-            <button className="button button--primary" onClick={() => void connectDirectory()}>
-              <ItemIcon id="(BC)130" scale={1} tooltip={false} />
-              {t('saves.open')}
-            </button>
+            {supportsDirectoryAccess() && (
+              <button className="button button--primary" onClick={() => void connectDirectory()}>
+                <ItemIcon id="(BC)130" scale={1} tooltip={false} />
+                {t('saves.open')}
+              </button>
+            )}
           </li>
           <li>{t('saves.how.host3')}</li>
         </ol>

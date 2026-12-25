@@ -111,11 +111,11 @@ fn copy_file(from: &Path, to: &Path) -> io::Result<bool> {
 }
 
 /// The path with every link resolved, without Windows' \\?\ prefix.
-fn resolved(path: &Path) -> Option<PathBuf> {
+pub fn resolved(path: &Path) -> Option<PathBuf> {
     dunce::canonicalize(path).ok()
 }
 
-fn lowercase(path: &Path) -> String {
+pub fn lowercase(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/").trim_end_matches('/').to_lowercase()
 }
 
@@ -137,7 +137,7 @@ fn not_a_link(mirror: &Path) -> bool {
 }
 
 /// The mirror and a source are different folders, and neither is inside the other.
-fn apart(mirror: &Path, source: &Path) -> bool {
+pub fn apart(mirror: &Path, source: &Path) -> bool {
     let (Some(m), Some(s)) = (resolved(mirror), resolved(source)) else { return true };
     let (m, s) = (lowercase(&m), lowercase(&s));
     m != s && !m.starts_with(&format!("{s}/")) && !s.starts_with(&format!("{m}/"))
@@ -157,6 +157,14 @@ fn prepare_mirror(mirror: &Path) -> io::Result<bool> {
         fs::write(&marker, "Created by the HelperValley app. Files here are copies of your Stardew Valley saves.\n")?;
     }
     Ok(empty)
+}
+
+/// Makes the copy folder and tries a file in it, so a place without permission is refused when it's picked.
+pub fn check_writable(mirror: &Path) -> io::Result<()> {
+    prepare_mirror(mirror)?;
+    let probe = mirror.join(".helpervalley-test.hv-tmp");
+    fs::write(&probe, "")?;
+    fs::remove_file(&probe)
 }
 
 /// One full pass: copy what changed, then remove from the copy what the game no longer has.
@@ -423,6 +431,19 @@ mod tests {
         let report = sync(&[game], &copy).unwrap();
         assert_eq!(report.removed, 0);
         assert!(elsewhere.join("Farm_9/Farm_9").is_file());
+    }
+
+    #[test]
+    fn a_picked_folder_is_tried_before_it_is_used() {
+        let tmp = tempfile::tempdir().unwrap();
+        let copy = tmp.path().join("new/copy");
+        check_writable(&copy).unwrap();
+        // Only the marker is left: the app made this folder, so it may clean it later.
+        let names: Vec<_> = fs::read_dir(&copy).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(names, vec![MARKER]);
+        // A file is in the way: it can't be the copy folder.
+        fs::write(tmp.path().join("file"), "").unwrap();
+        assert!(check_writable(&tmp.path().join("file")).is_err());
     }
 
     #[test]

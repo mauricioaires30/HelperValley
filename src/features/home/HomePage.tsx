@@ -11,6 +11,7 @@ export function HomePage() {
   const source = useSaveStore((s) => s.source);
   const status = useSaveStore((s) => s.status);
   const error = useSaveStore((s) => s.error);
+  const pendingHandle = useSaveStore((s) => s.pendingHandle);
   const folderGone = useSaveStore((s) => s.folderGone);
   // In someone else's room only the host's save is shown: no own farms to switch to, and no full guide.
   const guestRole = useShareStore((s) => s.role === 'guest' && s.status !== 'error');
@@ -30,7 +31,7 @@ export function HomePage() {
       )}
       {!guest && (source ? <SaveList /> : <ConnectPanel />)}
       {status === 'loading' && <p>{t('saves.loading')}</p>}
-      {(source || guest) && <LiveSetupGuide folded />}
+      {(source || guest || pendingHandle) && <LiveSetupGuide folded />}
       <div className="home__more">
         <SharePanel />
         <NotifyToggle />

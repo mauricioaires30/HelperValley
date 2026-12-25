@@ -4,6 +4,18 @@
   text-align: center;
 }
 
+.saves__needs-browser,
+.saves__not-app {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.saves__needs-browser p,
+.saves__not-app p {
+  margin: 0;
+}
+
 .saves__path {
   display: flex;
   flex-wrap: wrap;
