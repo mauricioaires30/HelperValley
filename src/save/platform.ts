@@ -11,6 +11,11 @@ export const SAVES_PATH: Record<Platform, string> = {
 /** Steam installed as a Flatpak keeps its own home folder. */
 export const LINUX_FLATPAK_PATH = '~/.var/app/com.valvesoftware.Steam/.config/StardewValley/Saves';
 
+/** Brave ships with the folder picker switched off; this is where to switch it on. */
+export const BRAVE_FOLDERS_FLAG = 'brave://flags/#file-system-access-api';
+
+export const isBrave = () => typeof navigator !== 'undefined' && 'brave' in navigator;
+
 export function detectPlatform(): Platform {
   if (typeof navigator === 'undefined') return 'windows';
   // `?platform=mac|linux|windows` overrides the detection (handy to check the guides).

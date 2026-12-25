@@ -69,7 +69,7 @@
       "hostTitle": "Your saves, live",
       "hostWho": "Solo or host.",
       "host1": "Download and open the app.",
-      "host2": "Pick the Documents › HelperValley Saves folder:",
+      "host2": "Pick the copy folder: Documents › HelperValley Saves, or the one you chose in the app.",
       "host3": "Done: while the app is open, LIVE shows and the site updates by itself.",
       "guestTitle": "On someone's farm",
       "guestWho": "You don't need the app.",
@@ -86,7 +86,8 @@
     },
     "remove": "Remove folder",
     "removeHint": "Only removes it from the site: your saves stay on your PC.",
-    "needsBrowser": "This site reads your saves live, which only works in Chrome, Edge, Brave or Opera.",
+    "needsBrave": "Brave comes with folder access switched off. To switch it on, open the address below in a new tab, choose \"Enabled\" and restart Brave. Or use Chrome, Edge or Opera.",
+    "needsBrowser": "This browser doesn't let sites read folders. To see your saves, open the site in Chrome, Edge or Opera.",
     "app": {
       "checking": "Looking for the latest app version…",
       "soon": "The app hasn't been released yet. It's coming soon.",
@@ -98,8 +99,8 @@
         "linux": "AppImage: make it executable before opening."
       }
     },
-    "folderGone": "The old folder doesn't exist anymore. Pick Documents › HelperValley Saves.",
-    "notApp": "This isn't the app's folder, so it may not update live. Use \"Change folder\" → Documents › HelperValley Saves."
+    "folderGone": "The old folder doesn't exist anymore. Pick the copy folder shown in the app.",
+    "notApp": "This isn't the app's folder, so it may not update live. Open the app and use \"Change folder\" here to pick the folder it shows. Don't have the app yet?"
   },
   "locations": {
     "Farm": "Farm",

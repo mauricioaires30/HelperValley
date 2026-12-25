@@ -7,9 +7,9 @@ A Stardew Valley companion that reads your own save files in the browser. No acc
 **Open it:** [mauricioaires30.github.io/HelperValley](https://mauricioaires30.github.io/HelperValley/)
 
 ## Features
-- **Local saves, on Windows, Mac and Linux:** pick the saves folder once (`%AppData%\StardewValley\Saves` on Windows, `~/.config/StardewValley/Saves` on Mac and Linux). In Chrome, Edge, Brave or Opera, choose "Allow on every visit" and the site always watches it.
-- **Live updates:** every time the game saves (when you sleep), the page shows the new day on its own.
-- **Remembers your farm:** the last save stays in the browser and opens instantly on your next visit.
+- **Local saves, on Windows, Mac and Linux:** the [HelperValley app](https://github.com/mauricioaires30/HelperValley/releases/latest) copies your saves to `Documents/HelperValley Saves`, or to a folder you choose, and never changes the originals. Open that folder on the site once, in Chrome, Edge or Opera, and choose "Allow on every visit". Brave works too, after switching on `brave://flags/#file-system-access-api`.
+- **Live updates:** while the app is open, every time the game saves (when you sleep), the page shows the new day on its own.
+- **Remembers your folder:** your farm opens by itself on your next visit, always from the current save.
 - **Multiplayer:** switch between the host and each farmhand.
 - **Today:** luck, tomorrow's weather, upcoming birthdays and festivals, and what you can do right now.
 - **Calendar:** festivals and birthdays for every season.

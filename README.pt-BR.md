@@ -7,9 +7,9 @@ Ajudante de Stardew Valley que lê os seus próprios saves no navegador. Sem con
 **Acesse:** [mauricioaires30.github.io/HelperValley](https://mauricioaires30.github.io/HelperValley/)
 
 ## Recursos
-- **Saves locais, no Windows, Mac e Linux:** escolha a pasta de saves uma vez (`%AppData%\StardewValley\Saves` no Windows, `~/.config/StardewValley/Saves` no Mac e no Linux). No Chrome, Edge, Brave ou Opera, marque "Permitir em todas as visitas" e o site fica sempre de olho nela.
-- **Atualização ao vivo:** toda vez que o jogo salva (quando você dorme), a página mostra o novo dia sozinha.
-- **Lembra da sua fazenda:** o último save fica guardado no navegador e abre na hora na próxima visita.
+- **Saves locais, no Windows, Mac e Linux:** o [app HelperValley](https://github.com/mauricioaires30/HelperValley/releases/latest) copia seus saves para `Documentos/HelperValley Saves`, ou para uma pasta que você escolher, e nunca altera os originais. Abra essa pasta no site uma vez, no Chrome, Edge ou Opera, e marque "Permitir em todas as visitas". O Brave também funciona, depois de ligar `brave://flags/#file-system-access-api`.
+- **Atualização ao vivo:** com o app aberto, toda vez que o jogo salva (quando você dorme), a página mostra o novo dia sozinha.
+- **Lembra da sua pasta:** sua fazenda abre sozinha na próxima visita, sempre com o save atual.
 - **Multiplayer:** alterne entre o anfitrião e cada ajudante.
 - **Hoje:** sorte do dia, clima de amanhã, próximos aniversários e festivais, e o que dá para fazer agora.
 - **Calendário:** festivais e aniversários de todas as estações.
