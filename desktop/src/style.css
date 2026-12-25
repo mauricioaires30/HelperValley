@@ -86,6 +86,16 @@ h1 {
   gap: 8px;
 }
 
+.wrap {
+  flex-wrap: wrap;
+}
+
+.path {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .toggle {
   cursor: pointer;
 }
