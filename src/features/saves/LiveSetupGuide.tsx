@@ -4,25 +4,35 @@ import { useSaveStore } from '@/store/saveStore';
 import { ItemIcon } from '@/ui';
 import { detectPlatform, type Platform } from '@/save/platform';
 import { supportsDirectoryAccess } from '@/save/sources';
-import { APP_RELEASES_URL, latestAppRelease, pickAsset, type ReleaseAsset } from './appRelease';
+import { APP_RELEASES_URL, appReleases, latestInstaller, type AppRelease } from './appRelease';
 
 const PLATFORMS: Platform[] = ['windows', 'mac', 'linux'];
 
-/** The download button for this system, from the latest app release. */
+/** The download button for this system, always with the newest version out. */
 export function DownloadApp() {
   const { t } = useTranslation();
   const [platform, setPlatform] = useState<Platform>(detectPlatform);
-  const [state, setState] = useState<{ asset: ReleaseAsset | null; version: string } | 'loading' | 'none' | 'error'>('loading');
+  const [releases, setReleases] = useState<AppRelease[] | 'loading' | 'error'>('loading');
 
   useEffect(() => {
     let alive = true;
-    latestAppRelease()
-      .then((release) => alive && setState(release ? { asset: pickAsset(release.assets, platform), version: release.tag_name.replace(/^app-v/, '') } : 'none'))
-      .catch(() => alive && setState('error'));
+    const load = () => {
+      if (document.visibilityState !== 'visible') return;
+      appReleases()
+        .then((found) => alive && setReleases(found))
+        .catch(() => alive && setReleases('error'));
+    };
+    load();
+    // A version released while the site was open shows up on coming back to it.
+    document.addEventListener('visibilitychange', load);
     return () => {
       alive = false;
+      document.removeEventListener('visibilitychange', load);
     };
-  }, [platform]);
+  }, []);
+
+  const none = Array.isArray(releases) && releases.length === 0;
+  const installer = Array.isArray(releases) ? latestInstaller(releases, platform) : null;
 
   return (
     <div className="download-app">
@@ -33,17 +43,17 @@ export function DownloadApp() {
           </button>
         ))}
       </div>
-      {state === 'loading' && <p className="cc-summary__hint">{t('saves.app.checking')}</p>}
-      {state === 'none' && <p className="cc-summary__hint">{t('saves.app.soon')}</p>}
-      {(state === 'error' || (typeof state === 'object' && !state.asset)) && (
+      {releases === 'loading' && <p className="cc-summary__hint">{t('saves.app.checking')}</p>}
+      {none && <p className="cc-summary__hint">{t('saves.app.soon')}</p>}
+      {releases !== 'loading' && !none && !installer && (
         <a className="button" href={APP_RELEASES_URL} target="_blank" rel="noreferrer">
           {t('saves.app.releases')}
         </a>
       )}
-      {typeof state === 'object' && state.asset && (
-        <a className="button button--primary download-app__button" href={state.asset.browser_download_url}>
+      {installer && (
+        <a className="button button--primary download-app__button" href={installer.asset.browser_download_url}>
           <ItemIcon id="(O)176" scale={1} tooltip={false} />
-          {t('saves.app.download', { os: t(`saves.os.${platform}`), version: state.version })}
+          {t('saves.app.download', { os: t(`saves.os.${platform}`), version: installer.version })}
         </a>
       )}
       <p className="cc-summary__hint">{t(`saves.app.unsigned.${platform}`)}</p>
